@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoltMaster Solar v7.1 | International Solar Calculator</title>
+<meta name="description" content="International solar sizing, installer quote comparison, 25-year cash flow, NPV, IRR, installer checklist and PDF report. Planning estimates only.">
+<meta name="theme-color" content="#0f263d">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#f1f5f9;color:#0f172a}
+.navy-header{background:linear-gradient(135deg,#0f263d 0%,#163757 100%)}
+.tabular-nums{font-variant-numeric:tabular-nums}
+input,select,button{max-width:100%}
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body class="min-h-screen pb-14">
+<!-- TOOL-SPECIFIC ACCESS GATE. For real security configure AUTH_API_URL below. -->
+<div id="lockScreen" class="fixed inset-0 z-[9999] bg-[#0f263d] flex items-center justify-center px-4">
+ <div class="bg-white rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
+  <img src="/logo.jpg" alt="VoltMaster Pro" class="w-20 h-20 mx-auto object-contain" onerror="this.style.display='none'">
+  <h2 class="font-extrabold text-xl text-[#0f263d] mt-3">Solar Calculator</h2>
+  <p class="text-sm text-slate-500 mt-1">This tool is locked. Enter your Solar access password.</p>
+  <input id="passInput" type="password" autocomplete="current-password" placeholder="Enter password" class="w-full mt-4 border rounded-xl px-4 py-3 text-center font-bold outline-none focus:border-teal-500">
+  <button id="unlockBtn" type="button" class="w-full mt-3 bg-teal-600 text-white font-bold py-3 rounded-xl">UNLOCK TOOL →</button>
+  <p id="passError" role="alert" class="text-red-500 text-xs font-bold mt-2 hidden">Access denied. Check your password or connection.</p>
+  <p id="authModeNote" class="text-[10px] text-slate-400 mt-3">Access control mode: checking configuration…</p>
+  <a href="/" class="inline-block text-xs text-slate-400 mt-4 underline">← Back to Home</a>
+ </div>
+</div>
+
+<div class="bg-[#0f263d] text-white no-print">
+ <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+  <a href="/" class="flex items-center gap-2"><img src="/logo.jpg" alt="VoltMaster Pro" class="w-9 h-9 rounded-full object-cover" onerror="this.style.display='none'"><span class="font-extrabold text-sm tracking-tight">VOLTMASTER PRO</span></a>
+  <a href="/" class="text-xs font-bold bg-white/10 border border-white/20 px-3 py-1.5 rounded-full">← Back to Home</a>
+ </div>
+</div>
+<header class="navy-header text-white shadow-md">
+ <div class="max-w-4xl mx-auto px-4 py-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30">INTERNATIONAL COMMERCIAL EDITION • v7.1</span>
+   <span id="reportDateHeader" class="text-xs text-slate-300">Report date: —</span>
+  </div>
+  <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-2">SOLAR SIZE CALCULATOR &amp; FINANCIAL REPORT</h1>
+  <p class="text-xs sm:text-sm text-slate-300 mt-1">Solar sizing, 4-installer comparison, 25-year cash flow, NPV, IRR, installer checklist and PDF report.</p>
+  <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+   <button type="button" onclick="downloadFullPDF()" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-lg">Download Full PDF Report</button>
+   <button type="button" onclick="toggleReportPreview()" class="w-full py-3 px-4 rounded-xl bg-white/10 text-white font-semibold text-sm border border-white/20"><span id="previewBtnLabel">Preview Full Report</span></button>
+  </div>
+  <p class="text-[11px] text-slate-400 mt-2">Inputs are saved on this device. Use Clear Saved Data to reset.</p>
+ </div>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 mt-5 space-y-5">
+<section id="reportPreviewBox" class="hidden bg-white rounded-2xl shadow-md border border-teal-200 p-4 sm:p-5">
+ <div class="flex items-center justify-between border-b pb-3 mb-4"><div><h2 class="font-extrabold text-[#0f263d]">FULL REPORT PREVIEW</h2><p class="text-xs text-slate-500">Summary generated from the current calculator inputs.</p></div><button onclick="toggleReportPreview()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100">Close</button></div>
+ <div id="reportPreviewContent" class="space-y-3 text-xs sm:text-sm text-slate-700"></div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+ <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-extrabold text-[#0f263d] uppercase">1. Location, Currency &amp; System Inputs</h2><div class="flex gap-3 text-xs"><button onclick="clearSavedData()" class="font-semibold underline">Clear Saved</button><button onclick="resetDefaults()" class="font-semibold text-teal-700 underline">Reset Defaults</button></div></div>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+  <div><label class="block text-xs font-semibold mb-1" for="country">Country / Market</label><select id="country" onchange="applyCountry()" class="w-full rounded-xl border px-3 py-2.5 text-sm"><option value="US">United States (USD)</option><option value="MY">Malaysia (MYR)</option><option value="GB">United Kingdom (GBP)</option><option value="AU">Australia (AUD)</option><option value="SG">Singapore (SGD)</option><option value="IN">India (INR)</option><option value="CA">Canada (CAD)</option><option value="DE">Germany (EUR)</option><option value="OTHER">Other / Manual</option></select></div>
+  <div><label class="block text-xs font-semibold mb-1" for="currency">Currency code</label><input id="currency" maxlength="3" value="USD" class="w-full rounded-xl border px-3 py-2.5 text-sm uppercase" oninput="recalculate()"><p class="text-[10px] text-slate-500 mt-1">Enter a valid ISO currency code, e.g. MYR, USD, GBP.</p></div>
+  <div><label class="block text-xs font-semibold mb-1" for="region">State / Province / Region</label><input id="region" value="" placeholder="e.g. Arizona / Bavaria / Selangor" class="w-full rounded-xl border px-3 py-2.5 text-sm" oninput="markLocationChanged()"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="location">City / ZIP / Postcode</label><input id="location" value="" placeholder="e.g. Phoenix / 85001" class="w-full rounded-xl border px-3 py-2.5 text-sm" oninput="markLocationChanged()"></div>
+  <div id="otherCountryWrap" class="hidden"><label class="block text-xs font-semibold mb-1" for="otherCountry">Country name (for Other / Manual)</label><input id="otherCountry" value="" placeholder="Enter any country name" class="w-full rounded-xl border px-3 py-2.5 text-sm" oninput="markLocationChanged()"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="utilityProvider">Electricity utility / provider</label><input id="utilityProvider" value="" placeholder="e.g. APS, SRP, E.ON, local utility" class="w-full rounded-xl border px-3 py-2.5 text-sm" oninput="markExportContextChanged()"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="customerType">Customer category</label><select id="customerType" class="w-full rounded-xl border px-3 py-2.5 text-sm" onchange="markExportContextChanged()"><option value="Residential">Residential</option><option value="Commercial">Commercial</option><option value="Industrial">Industrial</option><option value="Other">Other</option></select></div>
+  <div><label class="block text-xs font-semibold mb-1" for="exportProgram">Solar export program / tariff plan</label><input id="exportProgram" value="" placeholder="e.g. Net Billing / Net Metering / FIT" class="w-full rounded-xl border px-3 py-2.5 text-sm" oninput="markExportContextChanged()"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="reportDate">Report generated date</label><input id="reportDate" readonly class="w-full rounded-xl border bg-slate-50 px-3 py-2.5 text-sm font-semibold"><p class="text-[10px] text-slate-500 mt-1">Automatically uses this device's local date.</p></div>
+  <div><label class="block text-xs font-semibold mb-1" for="usageKwh">Monthly electricity usage (kWh)</label><input id="usageKwh" type="number" min="1" step="10" value="900" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="monthlyBill">Monthly electricity bill (<span class="currencyLabel">USD</span>)</label><input id="monthlyBill" type="number" min="0" step="5" value="168" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold"></div>
+  <div class="sm:col-span-2 p-3 rounded-xl border border-blue-200 bg-blue-50">
+   <div class="flex flex-wrap items-center justify-between gap-2"><div><strong class="text-xs text-blue-950">International solar resource lookup</strong><p class="text-[10px] text-blue-900 mt-1">Fetches historical solar radiation for the selected project location. No fixed country PSH value is used.</p></div><button id="fetchSolarBtn" type="button" onclick="fetchLocationSolarData()" class="rounded-lg bg-blue-700 text-white text-xs font-bold px-4 py-2">Fetch location data</button></div>
+   <div class="mt-2"><label class="block text-xs font-semibold mb-1" for="sunHours">Estimated Peak Sun Hours (kWh/m²/day equivalent)</label><input id="sunHours" type="number" min="0.5" max="10" step="0.01" value="" readonly oninput="manualSolarChanged()" class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-base font-bold"><div class="flex items-center gap-2 mt-2"><input id="sunManualMode" type="checkbox" onchange="toggleSolarManual()"><label for="sunManualMode" class="text-[11px]">Enable manual PSH override (not source-verified)</label></div></div>
+   <p id="solarApiStatus" class="text-[10px] text-blue-950 mt-2">Select country, region and city/postcode, then fetch location data. Solar data is not yet loaded.</p>
+  </div>
+  <div class="sm:col-span-2 p-3 rounded-xl border border-amber-200 bg-amber-50">
+   <strong class="text-xs text-amber-950">Solar export compensation</strong>
+   <p class="text-[10px] text-amber-900 mt-1">Export credit depends on the local utility, customer category and active export programme. No global universal rate exists.</p>
+   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2"><div><label class="block text-xs font-semibold mb-1" for="exportRate">Export credit rate (<span class="currencyLabel">USD</span>/kWh)</label><input id="exportRate" type="number" min="0" step="0.0001" value="" readonly placeholder="Not available — verify local plan" oninput="recalculate()" class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-base font-bold"><div class="flex items-center gap-2 mt-2"><input id="exportManualMode" type="checkbox" onchange="toggleExportManual()"><label for="exportManualMode" class="text-[11px]">Enable manual export-rate override</label></div></div><div><label class="block text-xs font-semibold mb-1" for="exportSourceUrl">Official tariff / programme source URL</label><input id="exportSourceUrl" type="url" placeholder="https://utility-or-regulator.gov/..." class="w-full rounded-xl border bg-white px-3 py-2.5 text-xs" oninput="saveToStorage()"></div></div>
+   <div class="flex flex-wrap items-center gap-2 mt-2"><button id="fetchExportBtn" type="button" onclick="fetchExportTariffData()" class="rounded-lg bg-amber-700 text-white text-xs font-bold px-3 py-2">Check export tariff source</button><p id="exportApiStatus" class="text-[10px] text-amber-950 flex-1">Automatic export tariff lookup is not connected for this jurisdiction. Do not guess the rate.</p></div>
+  </div>
+  <div><label class="block text-xs font-semibold mb-1" for="costPerWatt">Installed cost per watt (<span class="currencyLabel">USD</span>/W)</label><input id="costPerWatt" type="number" min="0.1" step="0.05" value="3" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="panelWatt">Panel wattage (W)</label><input id="panelWatt" type="number" min="50" max="1000" step="10" value="400" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="systemLoss">System losses (%)</label><input id="systemLoss" type="number" min="0" max="90" step="1" value="15" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="selfConsumption">Self-consumption (%)</label><input id="selfConsumption" type="number" min="0" max="100" step="5" value="70" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="rateInflation">Annual electricity rate escalation (%)</label><input id="rateInflation" type="number" min="0" max="30" step="0.5" value="3" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="degradation">Annual panel degradation (%)</label><input id="degradation" type="number" min="0" max="5" step="0.1" value="0.5" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="maintenance">Annual maintenance cost (<span class="currencyLabel">USD</span>)</label><input id="maintenance" type="number" min="0" step="10" value="150" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="inverterCost">Inverter replacement cost - Year 12 (<span class="currencyLabel">USD</span>)</label><input id="inverterCost" type="number" min="0" step="100" value="2000" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+  <div><label class="block text-xs font-semibold mb-1" for="discountRate">Discount rate for NPV (%)</label><input id="discountRate" type="number" min="0" max="50" step="0.5" value="6" oninput="recalculate()" class="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold"></div>
+ </div>
+ <div class="mt-4 p-3 rounded-xl bg-slate-50 border text-xs flex flex-wrap gap-2 justify-between"><span>Implied retail rate: <strong id="impliedRateDisplay">—</strong></span><span id="consistencyBadge" class="font-semibold">Checking inputs…</span></div>
+ <div id="dataReadiness" class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950"><strong>Report data status: PRELIMINARY</strong><p id="dataReadinessText" class="mt-1">Solar resource and export compensation must be sourced for the selected project location before financial results can be treated as verified.</p></div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border p-4 sm:p-5">
+ <h2 class="font-extrabold text-[#0f263d] uppercase mb-3">2. Solar System &amp; Financial Results</h2>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">Panels</div><div id="resPanels" class="text-xl font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">System size</div><div id="resSizeKw" class="text-xl font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">Estimated cost</div><div id="resEstCost" class="text-lg font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">Roof area</div><div id="resRoof" class="text-lg font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-teal-50 border border-teal-200"><div class="text-[10px] font-bold text-teal-800 uppercase">Simple payback</div><div id="resPayback" class="text-lg font-extrabold text-teal-900 mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">25-year net cash</div><div id="resNetProfit" class="text-lg font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">NPV</div><div id="resNPV" class="text-lg font-extrabold mt-1">—</div></div>
+  <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-500 uppercase">Project IRR</div><div id="resIRR" class="text-lg font-extrabold mt-1">—</div></div>
+ </div>
+ <p id="financialNote" class="text-[11px] text-slate-500 mt-3">Financial outputs are estimates based on user inputs and stated assumptions.</p>
+ <div class="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+  <h3 class="font-extrabold text-sm text-indigo-950">Export tariff sensitivity — 3 financial scenarios</h3><p class="text-[11px] text-indigo-900 mt-1">If no official utility export tariff is available, these are sensitivity assumptions — NOT published tariffs or verified offers. Edit the rates using the applicable utility export plan when known.</p>
+  <div class="overflow-x-auto mt-3"><table class="w-full min-w-[650px] text-xs text-left"><thead><tr class="text-indigo-950 border-b border-indigo-200"><th class="py-2 pr-2">Scenario</th><th class="py-2 px-2">Export rate (<span class="currencyLabel">USD</span>/kWh)</th><th class="py-2 px-2">Payback</th><th class="py-2 px-2">25-year net cash</th><th class="py-2 px-2">NPV</th><th class="py-2 pl-2">IRR</th></tr></thead><tbody>
+   <tr class="border-b border-indigo-100"><td class="py-2 pr-2 font-bold">Conservative</td><td class="px-2"><input id="scenarioConservative" type="number" min="0" step="0.0001" class="w-28 rounded-lg border px-2 py-1" oninput="scenarioInputChanged('scenarioConservative')"></td><td id="scenarioConPayback" class="px-2">—</td><td id="scenarioConNet" class="px-2">—</td><td id="scenarioConNPV" class="px-2">—</td><td id="scenarioConIRR" class="pl-2">—</td></tr>
+   <tr class="border-b border-indigo-100"><td class="py-2 pr-2 font-bold">Expected</td><td class="px-2"><input id="scenarioExpected" type="number" min="0" step="0.0001" class="w-28 rounded-lg border px-2 py-1" oninput="scenarioInputChanged('scenarioExpected')"></td><td id="scenarioExpPayback" class="px-2">—</td><td id="scenarioExpNet" class="px-2">—</td><td id="scenarioExpNPV" class="px-2">—</td><td id="scenarioExpIRR" class="pl-2">—</td></tr>
+   <tr><td class="py-2 pr-2 font-bold">Optimistic</td><td class="px-2"><input id="scenarioOptimistic" type="number" min="0" step="0.0001" class="w-28 rounded-lg border px-2 py-1" oninput="scenarioInputChanged('scenarioOptimistic')"></td><td id="scenarioOptPayback" class="px-2">—</td><td id="scenarioOptNet" class="px-2">—</td><td id="scenarioOptNPV" class="px-2">—</td><td id="scenarioOptIRR" class="pl-2">—</td></tr>
+  </tbody></table></div><p id="scenarioBasisNote" class="text-[10px] text-indigo-900 mt-2">Scenario rates are illustrative sensitivity inputs, not tariff quotations. Self-consumption savings and export credit are calculated separately.</p>
+ </div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border p-4 sm:p-5">
+ <h2 class="font-extrabold text-[#0f263d] uppercase mb-1">3. Compare Up to 4 Installer Quotes</h2><p class="text-xs text-slate-500 mb-3">Quote comparisons use each installer’s panel wattage and price per watt. Lowest price is not automatically the best technical offer.</p>
+ <div class="overflow-x-auto rounded-xl border"><table class="w-full text-left border-collapse text-xs min-w-[760px]">
+ <thead><tr class="bg-[#0f263d] text-white"><th class="p-2">Metric</th><th class="p-2"><input id="q1Name" value="SolarPro Co." maxlength="60" oninput="recalculate()" class="w-28 bg-white/15 rounded p-1"></th><th class="p-2"><input id="q2Name" value="SunMax Energy" maxlength="60" oninput="recalculate()" class="w-28 bg-white/15 rounded p-1"></th><th class="p-2"><input id="q3Name" value="BrightRoof LLC" maxlength="60" oninput="recalculate()" class="w-28 bg-white/15 rounded p-1"></th><th class="p-2"><input id="q4Name" value="EcoVolt Solar" maxlength="60" oninput="recalculate()" class="w-28 bg-white/15 rounded p-1"></th></tr></thead>
+ <tbody class="divide-y tabular-nums">
+ <tr class="bg-amber-50/50"><td class="p-2 font-semibold">Cost / Watt</td><td class="p-2"><input id="q1Cpw" type="number" value="3" step=".05" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q2Cpw" type="number" value="2.85" step=".05" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q3Cpw" type="number" value="2.3" step=".05" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q4Cpw" type="number" value="3.15" step=".05" oninput="recalculate()" class="w-20 border rounded p-1"></td></tr>
+ <tr class="bg-amber-50/50"><td class="p-2 font-semibold">Panel wattage</td><td class="p-2"><input id="q1Watt" type="number" value="400" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q2Watt" type="number" value="400" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q3Watt" type="number" value="420" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q4Watt" type="number" value="380" oninput="recalculate()" class="w-20 border rounded p-1"></td></tr>
+ <tr class="bg-amber-50/50"><td class="p-2 font-semibold">Warranty (years)</td><td class="p-2"><input id="q1Warr" type="number" value="25" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q2Warr" type="number" value="25" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q3Warr" type="number" value="20" oninput="recalculate()" class="w-20 border rounded p-1"></td><td class="p-2"><input id="q4Warr" type="number" value="25" oninput="recalculate()" class="w-20 border rounded p-1"></td></tr>
+ <tr><td class="p-2">Panels / System size</td><td id="q1Panels" class="p-2">—</td><td id="q2Panels" class="p-2">—</td><td id="q3Panels" class="p-2">—</td><td id="q4Panels" class="p-2">—</td></tr>
+ <tr><td class="p-2">Estimated cost</td><td id="q1Cost" class="p-2 font-bold">—</td><td id="q2Cost" class="p-2 font-bold">—</td><td id="q3Cost" class="p-2 font-bold">—</td><td id="q4Cost" class="p-2 font-bold">—</td></tr>
+ <tr><td class="p-2">Extra vs cheapest</td><td id="q1Extra" class="p-2">—</td><td id="q2Extra" class="p-2">—</td><td id="q3Extra" class="p-2">—</td><td id="q4Extra" class="p-2">—</td></tr>
+ <tr><td class="p-2">25-year net cash</td><td id="q1Profit" class="p-2 font-bold">—</td><td id="q2Profit" class="p-2 font-bold">—</td><td id="q3Profit" class="p-2 font-bold">—</td><td id="q4Profit" class="p-2 font-bold">—</td></tr>
+ <tr class="bg-slate-50"><td class="p-2 font-bold">Price indicator</td><td id="q1Verdict" class="p-2 font-extrabold">—</td><td id="q2Verdict" class="p-2 font-extrabold">—</td><td id="q3Verdict" class="p-2 font-extrabold">—</td><td id="q4Verdict" class="p-2 font-extrabold">—</td></tr>
+ </tbody></table></div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border p-4 sm:p-5">
+ <h2 class="font-extrabold text-[#0f263d] uppercase mb-1">4. 25-Year Cash Flow &amp; Payback</h2><p class="text-xs text-slate-500 mb-3">Includes electricity price escalation, panel degradation, annual maintenance and inverter replacement in Year 12. Net cash flow is cumulative after initial system cost and future expenses.</p>
+ <div class="overflow-x-auto max-h-96 rounded-xl border"><table class="w-full text-left text-xs min-w-[600px]"><thead class="sticky top-0 bg-[#0f263d] text-white"><tr><th class="p-2">Year</th><th class="p-2">Solar savings</th><th class="p-2">Maintenance / replacement</th><th class="p-2">Cumulative net cash</th><th class="p-2">Status</th></tr></thead><tbody id="projectionBody" class="divide-y"></tbody></table></div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border p-4 sm:p-5">
+ <div class="flex items-center justify-between gap-2 mb-3"><div><h2 class="font-extrabold text-[#0f263d] uppercase">5. Installer Vetting Checklist</h2><p class="text-xs text-slate-500">Ask every installer before signing a contract.</p></div><span id="checklistScoreBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border">0 / 10 Verified</span></div>
+ <div id="checklistContainer" class="space-y-2.5"></div>
+</section>
+
+<section class="bg-amber-50 rounded-2xl border border-amber-300 p-4 sm:p-5 text-xs text-slate-800 space-y-2 leading-relaxed">
+ <h2 class="font-extrabold text-[#0f263d] uppercase">Important assumptions &amp; limitations</h2>
+ <p>All outputs are preliminary planning estimates, not a final electrical or structural design, utility approval, guaranteed savings, investment return or installer endorsement.</p>
+ <p>Export compensation, tariffs, taxes, incentives, connection rules and licensing requirements vary by utility and jurisdiction. Enter verified local values before relying on results. Location-based solar resource is retrieved from a global historical weather dataset. Export compensation remains jurisdiction- and utility-specific; it is not assumed or invented.</p>
+ <p>Self-consumption is a user-adjustable planning assumption. Actual results depend on hourly load profile, shading, orientation, tilt, weather, inverter clipping, system availability, battery operation and utility settlement rules.</p>
+ <p><strong>Data verification date:</strong> The field below is intentionally separate from the report generation date. Only enter a date after checking the relevant source.</p>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200">
+  <div><label for="dataVerifiedDate" class="block font-bold mb-1">Data verification date (manual)</label><input id="dataVerifiedDate" type="date" class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs" onchange="saveToStorage()"><p class="text-[10px] text-slate-500 mt-1">Leave blank if not verified. This is never auto-filled with today’s date.</p></div>
+  <div><label for="dataSourceNote" class="block font-bold mb-1">Source / verification note</label><input id="dataSourceNote" maxlength="180" placeholder="e.g. Utility tariff schedule URL / document" class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs" oninput="saveToStorage()"></div>
+ </div>
+ <div class="pt-2 border-t border-amber-200 text-[11px] font-semibold text-slate-600 flex flex-wrap justify-between gap-2"><span>VoltMaster Solar v7.1 • International Commercial Edition</span><span>Estimates only</span></div>
+</section>
+<button onclick="downloadFullPDF()" class="no-print w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-lg">Download Full PDF Report</button>
+</main>
+
+<input type="hidden" id="solarLat"><input type="hidden" id="solarLon"><input type="hidden" id="solarResolvedLocation"><input type="hidden" id="solarSourceUrl"><input type="hidden" id="solarRetrievedAt"><input type="hidden" id="solarSourceStatus"><input type="hidden" id="exportSourceStatus"><input type="hidden" id="exportEffectiveDate">
+<script>
+/* ================= CONFIGURATION =================
+   AUTH_API_URL: Optional HTTPS endpoint operated by you (Cloudflare Worker/Supabase Edge Function).
+   Expected POST JSON: {"tool":"solar","password":"..."}
+   Expected successful JSON: {"ok":true,"token":"..."}.
+   Endpoint must validate credentials server-side and apply rate limiting.
+   Leave blank to use the legacy local gate below. Local gate is NOT secure against source inspection.
+   EXPORT_DATA_API_URL: Optional server-side endpoint for verified jurisdiction-specific export tariffs.
+   Expected POST JSON: {countryCode,countryName,region,city,postalCode,utilityProvider,customerType,exportProgram}.
+   Expected JSON: {available:true,verified:true,rate:number,currency:"USD",unit:"kWh",sourceUrl:"https://...",effectiveDate:"YYYY-MM-DD"}.
+   Do not expose API secrets in this public GitHub Pages file. Without this endpoint, export rates require a clearly labelled manual override.
+*/
+const AUTH_API_URL = "";
+const EXPORT_DATA_API_URL = "";
+const LEGACY_SOLAR_PASSWORD = "SolCal123"; // Temporary compatibility only; remove after server auth is configured.
+const TOOL_ID = "solar";
+const STORAGE_KEY = "voltmasterSolarV71";
+const CHECKLIST_QUESTIONS = [
+ "Is this the cash price per watt before incentives and rebates?",
+ "Are permits, grid interconnection and inspection fees included?",
+ "Are financing dealer fees, interest and escalation clearly disclosed?",
+ "What exact manufacturer and model are the PV modules and inverter?",
+ "Are product and performance warranties documented by the manufacturer?",
+ "What is the workmanship and roof-penetration warranty?",
+ "Is the installer appropriately licensed, insured and qualified locally?",
+ "Was the roof condition, orientation and shading assessed on site?",
+ "Are expected annual production and performance assumptions provided?",
+ "Is production monitoring and after-sales support included?"
+];
+const SAVE_FIELDS = ["country","otherCountry","region","currency","location","utilityProvider","customerType","exportProgram","sunManualMode","exportManualMode","exportSourceUrl","solarLat","solarLon","solarResolvedLocation","solarSourceUrl","solarRetrievedAt","solarSourceStatus","exportSourceStatus","exportEffectiveDate","usageKwh","monthlyBill","sunHours","exportRate","scenarioConservative","scenarioExpected","scenarioOptimistic","costPerWatt","panelWatt","systemLoss","selfConsumption","rateInflation","degradation","maintenance","inverterCost","discountRate","dataVerifiedDate","dataSourceNote","q1Name","q1Cpw","q1Watt","q1Warr","q2Name","q2Cpw","q2Watt","q2Warr","q3Name","q3Cpw","q3Watt","q3Warr","q4Name","q4Cpw","q4Watt","q4Warr"];
+const COUNTRY_CURRENCY = {US:"USD",MY:"MYR",GB:"GBP",AU:"AUD",SG:"SGD",IN:"INR",CA:"CAD",DE:"EUR",OTHER:"USD"};
+const COUNTRY_NAMES = {US:"United States",MY:"Malaysia",GB:"United Kingdom",AU:"Australia",SG:"Singapore",IN:"India",CA:"Canada",DE:"Germany"};
+let model = {};
+let authToken = null;
+const $ = id => document.getElementById(id);
+const num = (id, fallback=0) => { const x=Number.parseFloat($(id)?.value); return Number.isFinite(x)?x:fallback; };
+const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
+const safeText = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function localDateISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function formatDate(iso){if(!iso)return "Not provided";const p=iso.split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:iso;}
+function refreshReportDate(){const today=localDateISO();$("reportDate").value=formatDate(today);$("reportDateHeader").textContent="Report date: "+formatDate(today);}
+function currency(){return ($("currency").value||"USD").trim().toUpperCase().slice(0,3)||"USD";}
+function money(v){const c=currency();try{return new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:0}).format(Number.isFinite(v)?v:0);}catch(e){return c+" "+Math.round(v||0).toLocaleString();}}
+function money2(v){const c=currency();try{return new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(Number.isFinite(v)?v:0);}catch(e){return c+" "+(v||0).toFixed(2);}}
+function syncCurrencyLabels(){document.querySelectorAll(".currencyLabel").forEach(el=>el.textContent=currency());}
+function saveToStorage(){try{const d={};SAVE_FIELDS.forEach(id=>{if($(id))d[id]=$(id).type==="checkbox"?$(id).checked:$(id).value;});CHECKLIST_QUESTIONS.forEach((_,i)=>{if($("chk_"+i))d["chk_"+i]=$("chk_"+i).value;});localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}catch(e){}}
+function loadFromStorage(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(!d)return null;SAVE_FIELDS.forEach(id=>{if($(id)&&d[id]!==undefined){if($(id).type==="checkbox")$(id).checked=!!d[id];else $(id).value=d[id];}});/* Migrate older v7.1 saved inputs: never treat legacy default PSH/export values as sourced data. */if(d.solarSourceStatus===undefined){$("sunHours").value="";$("solarSourceStatus").value="";}if(d.exportSourceStatus===undefined){$("exportRate").value="";$("exportSourceStatus").value="";}return d;}catch(e){return null;}}
+function clearSavedData(){try{localStorage.removeItem(STORAGE_KEY);}catch(e){}resetDefaults();}
+function selectedCountryName(){return $("country").value==="OTHER"?($("otherCountry").value.trim()||"Other / unspecified"):COUNTRY_NAMES[$("country").value]||"";}
+function applyCountry(){const c=$("country").value;$("currency").value=COUNTRY_CURRENCY[c]||"USD";$("otherCountryWrap").classList.toggle("hidden",c!=="OTHER");markLocationChanged();markExportContextChanged();syncCurrencyLabels();}
+function markExportContextChanged(){if($("exportManualMode").checked){$("exportSourceStatus").value="manual";}else{$("exportSourceStatus").value="";$("exportRate").value="";$("exportSourceUrl").value="";$("exportEffectiveDate").value="";}$("exportApiStatus").textContent="Utility, customer type or export programme changed. Check the tariff source again.";recalculate();saveToStorage();}
+function markLocationChanged(){["solarLat","solarLon","solarResolvedLocation","solarSourceUrl","solarRetrievedAt","solarSourceStatus"].forEach(id=>$(id).value="");$("sunHours").value="";$("solarApiStatus").textContent="Location changed. Fetch solar resource data again for this exact location. If using manual PSH, re-enter the value for the new location.";recalculate();saveToStorage();}
+function manualSolarChanged(){if($("sunManualMode").checked&&$("sunHours").value.trim()!=="")$("solarSourceStatus").value="manual";recalculate();saveToStorage();}
+function toggleSolarManual(){const manual=$("sunManualMode").checked;$("sunHours").readOnly=!manual;$("sunHours").classList.toggle("bg-amber-50",manual);if(manual){$("solarSourceStatus").value="manual";$("solarApiStatus").textContent="Manual PSH override active — user supplied, not source-verified.";}else{if($("solarSourceStatus").value==="manual"){$("sunHours").value="";$("solarSourceStatus").value="";}$("solarApiStatus").textContent="Automatic solar data required. Select Fetch location data.";}recalculate();saveToStorage();}
+function toggleExportManual(){const manual=$("exportManualMode").checked;$("exportRate").readOnly=!manual;$("exportRate").classList.toggle("bg-amber-50",manual);if(manual){$("exportSourceStatus").value="manual";$("exportApiStatus").textContent="Manual export rate active — user supplied; not source-verified. Confirm against official tariff source.";}else{if($("exportSourceStatus").value==="manual"){$("exportRate").value="";$("exportSourceStatus").value="";}$("exportApiStatus").textContent="No verified international export tariff source connected.";}recalculate();saveToStorage();}
+function resetDefaults(){
+ ["scenarioConservative","scenarioExpected","scenarioOptimistic"].forEach(id=>{if($(id))delete $(id).dataset.userEdited;});
+ const defaults={country:"US",otherCountry:"",region:"",currency:"USD",location:"",utilityProvider:"",customerType:"Residential",exportProgram:"",sunManualMode:false,exportManualMode:false,exportSourceUrl:"",solarLat:"",solarLon:"",solarResolvedLocation:"",solarSourceUrl:"",solarRetrievedAt:"",solarSourceStatus:"",exportSourceStatus:"",exportEffectiveDate:"",usageKwh:900,monthlyBill:168,sunHours:"",exportRate:"",scenarioConservative:"",scenarioExpected:"",scenarioOptimistic:"",costPerWatt:3,panelWatt:400,systemLoss:15,selfConsumption:70,rateInflation:3,degradation:.5,maintenance:150,inverterCost:2000,discountRate:6,dataVerifiedDate:"",dataSourceNote:"",q1Name:"SolarPro Co.",q1Cpw:3,q1Watt:400,q1Warr:25,q2Name:"SunMax Energy",q2Cpw:2.85,q2Watt:400,q2Warr:25,q3Name:"BrightRoof LLC",q3Cpw:2.3,q3Watt:420,q3Warr:20,q4Name:"EcoVolt Solar",q4Cpw:3.15,q4Watt:380,q4Warr:25};
+ Object.entries(defaults).forEach(([id,v])=>{if($(id)){if($(id).type==="checkbox")$(id).checked=!!v;else $(id).value=v;}});
+ $("sunHours").readOnly=true;$("exportRate").readOnly=true;$("otherCountryWrap").classList.toggle("hidden",$("country").value!=="OTHER");$("solarApiStatus").textContent="Select country, region and city/postcode, then fetch location data.";$("exportApiStatus").textContent="No verified international export tariff source connected. Manual override is available.";
+ CHECKLIST_QUESTIONS.forEach((_,i)=>{$("chk_"+i).value="Pending";});syncCurrencyLabels();updateChecklistScore();recalculate();saveToStorage();
+}
+function initChecklist(saved){const box=$("checklistContainer");box.innerHTML="";CHECKLIST_QUESTIONS.forEach((q,i)=>{const row=document.createElement("div");row.className="flex items-start sm:items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200";const label=document.createElement("label");label.className="flex items-start gap-2.5 text-xs text-slate-800";label.innerHTML=`<span class="font-extrabold text-[#0f263d]">${i+1}.</span><span>${safeText(q)}</span>`;const sel=document.createElement("select");sel.id="chk_"+i;sel.className="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-bold";["Pending","Yes","No"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o);});if(saved&&saved["chk_"+i])sel.value=saved["chk_"+i];sel.addEventListener("change",updateChecklistScore);row.append(label,sel);box.appendChild(row);});updateChecklistScore();}
+function updateChecklistScore(){let n=0;CHECKLIST_QUESTIONS.forEach((_,i)=>{const e=$("chk_"+i);if(!e)return;if(e.value==="Yes")n++;e.className="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-bold "+(e.value==="Yes"?"border-emerald-300 bg-emerald-50 text-emerald-900":e.value==="No"?"border-rose-300 bg-rose-50 text-rose-900":"border-amber-300 bg-amber-50 text-amber-900");});$("checklistScoreBadge").textContent=n+" / 10 Verified";saveToStorage();if(!$("reportPreviewBox").classList.contains("hidden"))renderReportPreview();}
+async function fetchLocationSolarData(){
+ const btn=$("fetchSolarBtn"),city=$("location").value.trim(),region=$("region").value.trim(),countryName=selectedCountryName(),countryCode=$("country").value;
+ if(!city||!countryName||countryName==="Other / unspecified"){alert("Enter the project city/postcode and select or enter the country first.");return;}
+ btn.disabled=true;btn.textContent="FETCHING…";$("solarApiStatus").textContent="Resolving project coordinates and retrieving historical solar radiation…";
+ try{
+  const cityQuery=city.split(",")[0].trim();const q=encodeURIComponent(cityQuery);const cc=countryCode!=="OTHER"?countryCode:null;const geoUrl=`https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=10&language=en&format=json${cc?"&countryCode="+cc:""}`;
+  const gr=await fetch(geoUrl);if(!gr.ok)throw new Error("Geocoding service unavailable");const gd=await gr.json();const candidates=gd.results||[];
+  let chosen=candidates.find(x=>cc&&String(x.country_code||"").toUpperCase()===cc&&(!region||String(x.admin1||"").toLowerCase().includes(region.toLowerCase())||region.toLowerCase().includes(String(x.admin1||"").toLowerCase())));
+  if(!chosen)chosen=candidates.find(x=>String(x.country||"").toLowerCase()===countryName.toLowerCase()&&(!region||String(x.admin1||"").toLowerCase().includes(region.toLowerCase())))||candidates.find(x=>String(x.country||"").toLowerCase()===countryName.toLowerCase());
+  if(!chosen)throw new Error("No matching city was found in the selected country. Check city, region and country spelling; do not use a city name alone if it is ambiguous.");
+  if(cc&&String(chosen.country_code||"").toUpperCase()!==cc)throw new Error("The matched location is in a different country. Refine the city or region.");
+  const start="2016-01-01",end="2025-12-31";const weatherUrl=`https://archive-api.open-meteo.com/v1/archive?latitude=${chosen.latitude}&longitude=${chosen.longitude}&start_date=${start}&end_date=${end}&daily=shortwave_radiation_sum&timezone=auto`;
+  const wr=await fetch(weatherUrl);if(!wr.ok)throw new Error("Historical solar resource service unavailable for this location");const wd=await wr.json();const vals=wd.daily?.shortwave_radiation_sum||[];const valid=vals.filter(v=>v!==null&&Number.isFinite(Number(v))).map(Number);if(!valid.length)throw new Error("No historical solar radiation data returned for this location.");
+  const psh=valid.reduce((a,b)=>a+b,0)/valid.length/3.6;if(!(psh>0&&psh<=10))throw new Error("Returned solar resource value failed validation.");
+  const resolved=[chosen.name,chosen.admin1,chosen.country].filter(Boolean).join(", ");const retrieved= new Date().toISOString();
+  $("solarLat").value=chosen.latitude;$("solarLon").value=chosen.longitude;$("solarResolvedLocation").value=resolved;$("solarSourceUrl").value=weatherUrl;$("solarRetrievedAt").value=retrieved;$("solarSourceStatus").value="open-meteo-archive";$("sunManualMode").checked=false;$("sunHours").readOnly=true;$("sunHours").value=psh.toFixed(2);
+  $("solarApiStatus").textContent=`AUTO DATA: ${resolved} | ${psh.toFixed(2)} kWh/m²/day equivalent | 10-year historical average (2016–2025) | ${valid.length} daily records | Retrieved ${new Date(retrieved).toLocaleString()}. Source: Open-Meteo Historical Weather API.`;
+  await fetchExportTariffData();recalculate();saveToStorage();
+ }catch(e){$("solarApiStatus").textContent="SOLAR DATA NOT LOADED: "+(e.message||"Unknown error")+". Try a more specific city/postcode or enable manual PSH override.";$("solarSourceStatus").value="error";recalculate();}
+ finally{btn.disabled=false;btn.textContent="Fetch location data";}
+}
+async function fetchExportTariffData(){
+ if($("exportManualMode").checked){$("exportSourceStatus").value="manual";$("exportApiStatus").textContent="Manual export rate active — user supplied; not source-verified. Confirm it against the official utility/regulator tariff source.";return;}
+ if(!EXPORT_DATA_API_URL){$("exportApiStatus").textContent="No global export-tariff API is configured. Rates differ by utility and programme; enter a rate only after checking the official provider/regulator source, or configure a verified server-side data connector.";$("exportSourceStatus").value="unavailable";return;}
+ try{
+  const payload={countryCode:$("country").value,countryName:selectedCountryName(),region:$("region").value.trim(),city:$("location").value.trim(),utilityProvider:$("utilityProvider").value.trim(),customerType:$("customerType").value,exportProgram:$("exportProgram").value.trim()};
+  if(!payload.utilityProvider&&!payload.exportProgram)throw new Error("Enter the local utility/provider or the exact solar export programme before tariff lookup.");
+  const r=await fetch(EXPORT_DATA_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});if(!r.ok)throw new Error("Tariff provider did not return a successful response");const d=await r.json();
+  if(!d.available||!d.verified||!Number.isFinite(Number(d.rate))||String(d.unit).toLowerCase()!=="kwh"||!d.sourceUrl||!d.effectiveDate)throw new Error("No complete verified export tariff was returned");
+  if(d.currency&&String(d.currency).toUpperCase()!==currency())throw new Error(`Tariff currency ${d.currency} differs from selected project currency ${currency()}. Confirm currency before using it.`);
+  $("exportRate").value=Number(d.rate);$("exportSourceUrl").value=d.sourceUrl;$("exportEffectiveDate").value=d.effectiveDate;$("exportSourceStatus").value="verified-api";$("exportManualMode").checked=false;$("exportRate").readOnly=true;
+  $("exportApiStatus").textContent=`VERIFIED API DATA: ${d.rate} ${currency()}/kWh | Effective ${d.effectiveDate} | Source: ${d.sourceUrl}`;
+ }catch(e){$("exportSourceStatus").value="unavailable";$("exportApiStatus").textContent="EXPORT RATE NOT VERIFIED: "+(e.message||"No matching tariff");}
+}
+function reportDataState(){const solarOK=$("solarSourceStatus").value==="open-meteo-archive";const exportOK=$("exportSourceStatus").value==="verified-api";const manualSolar=$("solarSourceStatus").value==="manual";const manualExport=$("exportSourceStatus").value==="manual";const ready=solarOK&&exportOK;const reasons=[];if(!solarOK)reasons.push(manualSolar?"PSH is a manual override":"solar resource not source-loaded");if(!exportOK)reasons.push(manualExport?"export rate is manually supplied":"export credit not verified by an integrated official data source");return{ready,reasons,solarOK,exportOK};}
+function updateDataReadiness(){const s=reportDataState();const box=$("dataReadiness");box.className="mt-3 p-3 rounded-xl border text-xs "+(s.ready?"bg-emerald-50 border-emerald-300 text-emerald-950":"bg-amber-50 border-amber-300 text-amber-950");box.querySelector("strong").textContent=s.ready?"REPORT DATA STATUS: SOURCE-VERIFIED":"REPORT DATA STATUS: PRELIMINARY / NOT FULLY VERIFIED";$("dataReadinessText").textContent=s.ready?"Solar resource and export tariff were returned by configured data sources. Check the displayed location, utility, customer category and effective date before relying on the report.":"Outstanding: "+s.reasons.join("; ")+". Financial outputs are preliminary. PDF will be labelled accordingly; no unverified export rate is silently assumed.";}
+function annualSolarValue(sizeKw,usageAnnual,retail,exportRate,sun,loss,selfPct){const production=sizeKw*sun*365*(1-loss);const selfEnergy=Math.min(production*selfPct,usageAnnual);const exportEnergy=Math.max(0,production-selfEnergy);const usedValue=selfEnergy*retail;const exportValue=exportEnergy*exportRate;return {production,selfEnergy,exportEnergy,value:usedValue+exportValue,usedValue,exportValue};}
+function npv(rate,flows){return flows.reduce((s,cf,t)=>s+cf/Math.pow(1+rate,t),0);}
+function calcIRR(flows){let lo=-.9,hi=2;const f=r=>npv(r,flows);if(!Number.isFinite(f(lo))||!Number.isFinite(f(hi))||f(lo)*f(hi)>0)return null;for(let i=0;i<160;i++){const mid=(lo+hi)/2, fm=f(mid);if(Math.abs(fm)<1e-7)return mid;if(f(lo)*fm<=0)hi=mid;else lo=mid;}return (lo+hi)/2;}
+function buildCashflows(cost,annualBase,rateInc,deg,maintenance,inverter){const rows=[{year:0,savings:0,expenses:0,net:-cost,cumulative:-cost,status:"Initial investment"}];let cumulative=-cost;for(let y=1;y<=25;y++){const savings=annualBase*Math.pow(1+rateInc,y-1)*Math.pow(1-deg,y-1);const replacement=y===12?inverter:0;const expenses=maintenance+replacement;const net=savings-expenses;cumulative+=net;let status=cumulative<0?"Payback period":(rows[y-1].cumulative<0?"BREAK-EVEN":"Positive cash flow");rows.push({year:y,savings,expenses,net,cumulative,status});}return rows;}
+function findPayback(rows){for(let i=1;i<rows.length;i++){if(rows[i].cumulative>=0){const prev=rows[i-1].cumulative;const delta=rows[i].net;if(delta<=0)return `${i} years (approx.)`;return `${(i-1)+(-prev/delta)}`.includes(".")?`${((i-1)+(-prev/delta)).toFixed(2)} years`:`${i} years`;} }return ">25 years";}
+function renderProjection(rows){$("projectionBody").innerHTML=rows.map(r=>`<tr><td class="p-2 font-semibold">${r.year}</td><td class="p-2">${money(r.savings)}</td><td class="p-2">${money(r.expenses)}</td><td class="p-2 font-bold ${r.cumulative<0?"text-rose-700":"text-teal-800"}">${money(r.cumulative)}</td><td class="p-2">${safeText(r.status)}</td></tr>`).join("");}
+function scenarioInputChanged(id){$(id).dataset.userEdited="yes";recalculate();}
+function makeScenario(rate,m){
+ const annual=annualSolarValue(m.sizeKw,m.usage*12,m.retail,Math.max(0,rate),m.sun,m.loss,m.selfPct);
+ const rows=buildCashflows(m.cost,annual.value,m.rateInc,m.deg,m.maintenance,m.inverter);
+ const gross=rows.reduce((a,r)=>a+r.savings,0),expenses=rows.reduce((a,r)=>a+r.expenses,0),net25=gross-expenses-m.cost,flows=rows.map(r=>r.net);
+ return {rate,annual,rows,gross,expenses,net25,npv:npv(m.discount,flows),irr:calcIRR(flows),payback:findPayback(rows)};
+}
+function renderScenarios(m){
+ const keys=[['scenarioConservative','Con'],['scenarioExpected','Exp'],['scenarioOptimistic','Opt']];
+ m.scenarios=keys.map(([id])=>makeScenario(Math.max(0,Number.parseFloat($(id).value)||0),m));
+ m.scenarios.forEach((sc,i)=>{const p=keys[i][1];$('scenario'+p+'Payback').textContent=sc.payback;$('scenario'+p+'Net').textContent=money(sc.net25);$('scenario'+p+'NPV').textContent=money(sc.npv);$('scenario'+p+'IRR').textContent=sc.irr===null?'N/A':(sc.irr*100).toFixed(2)+'%';});
+ $('scenarioBasisNote').textContent=m.exportSourceStatus==='verified-api'?'Expected scenario uses the returned export tariff; conservative and optimistic rates are sensitivity cases around it.':(m.exportSourceStatus==='manual'?'Expected scenario uses the manually supplied export rate; this is user-entered and not independently verified. Conservative and optimistic rates are sensitivity cases around it.':'No verified export tariff is connected. Defaults are 0%, 25% and 50% of the bill-derived retail rate; these are transparent sensitivity assumptions, NOT local market tariff claims. Replace them with official plan rates when available.');
+}
+function recalculate(){
+ const usage=Math.max(1,num("usageKwh",900)),bill=Math.max(0,num("monthlyBill",168)),sun=num("sunHours",0),retail=bill/usage,exportRaw=$("exportRate").value.trim(),exportRate=exportRaw===""?0:Math.max(0,Number(exportRaw)),cpw=Math.max(.01,num("costPerWatt",3)),watt=Math.max(50,num("panelWatt",400)),loss=clamp(num("systemLoss",15)/100,0,.9),selfPct=clamp(num("selfConsumption",70)/100,0,1),rateInc=clamp(num("rateInflation",3)/100,0,.3),deg=clamp(num("degradation",.5)/100,0,.05),maintenance=Math.max(0,num("maintenance",0)),inverter=Math.max(0,num("inverterCost",0)),discount=clamp(num("discountRate",6)/100,0,.5);
+ syncCurrencyLabels();$("impliedRateDisplay").textContent=money2(retail)+" / kWh";const badge=$("consistencyBadge");if(retail<=0||retail>5){badge.textContent="Check bill and usage inputs";badge.className="font-semibold text-rose-700";}else{badge.textContent="Calculated from bill ÷ usage";badge.className="font-semibold text-emerald-700";}
+ updateDataReadiness();
+ if(!(sun>0&&sun<=10)){$("resPanels").textContent="—";$("resSizeKw").textContent="—";$("resEstCost").textContent="—";$("resRoof").textContent="—";["resPayback","resNetProfit","resNPV","resIRR"].forEach(id=>$(id).textContent="—");$("financialNote").textContent="Fetch historical solar resource data for the project location, or explicitly enable manual PSH override, before calculating system size and financial returns.";model={valid:false};$("projectionBody").innerHTML=`<tr><td colspan="5" class="p-3 text-center text-slate-500">Solar resource data required.</td></tr>`;saveToStorage();return;}
+ const panels=Math.ceil(((usage/30)/(sun*(1-loss))*1000)/watt),sizeKw=panels*watt/1000,cost=sizeKw*1000*cpw,roof=panels*1.86;
+ const annual=annualSolarValue(sizeKw,usage*12,retail,exportRate,sun,loss,selfPct);
+ const rows=buildCashflows(cost,annual.value,rateInc,deg,maintenance,inverter),flows=rows.map(r=>r.net),gross=rows.reduce((s,r)=>s+r.savings,0),expenses=rows.reduce((s,r)=>s+r.expenses,0),net25=gross-expenses-cost,npvValue=npv(discount,flows),irr=calcIRR(flows),payback=findPayback(rows);
+ const state=reportDataState();model={valid:true,dataReady:state.ready,country:selectedCountryName(),countryCode:$("country").value,currency:currency(),location:$("location").value,region:$("region").value,utilityProvider:$("utilityProvider").value,customerType:$("customerType").value,exportProgram:$("exportProgram").value,solarResolvedLocation:$("solarResolvedLocation").value,solarSourceUrl:$("solarSourceUrl").value,solarRetrievedAt:$("solarRetrievedAt").value,solarSourceStatus:$("solarSourceStatus").value,exportSourceUrl:$("exportSourceUrl").value,exportEffectiveDate:$("exportEffectiveDate").value,exportSourceStatus:$("exportSourceStatus").value,reportDate:$("reportDate").value,dataVerifiedDate:$("dataVerifiedDate").value,dataSourceNote:$("dataSourceNote").value,usage,bill,sun,retail,exportRate,exportRateMissing:exportRaw==="",cpw,watt,loss,selfPct,rateInc,deg,maintenance,inverter,discount,panels,sizeKw,cost,roof,annual,rows,gross,expenses,net25,npv:npvValue,irr,payback,quotes:[]};
+ // Scenario defaults are transparent sensitivity assumptions based on the bill-derived retail rate, not a claimed local export tariff.
+ const scenarioIds=["scenarioConservative","scenarioExpected","scenarioOptimistic"];
+ const scenarioAnchor=(exportRaw!==""?exportRate:retail*0.25),scenarioDefaults=exportRaw!==""?[scenarioAnchor*0.75,scenarioAnchor,scenarioAnchor*1.25]:[0,retail*0.25,retail*0.5];
+ scenarioIds.forEach((id,i)=>{const el=$(id);if(el.dataset.userEdited!=="yes")el.value=scenarioDefaults[i].toFixed(4);});
+ renderScenarios(model);
+ $("resPanels").textContent=panels;$("resSizeKw").textContent=sizeKw.toFixed(2)+" kW";$("resEstCost").textContent=money(cost);$("resRoof").textContent=roof.toFixed(1)+" m²";$("resPayback").textContent=payback;$("resNetProfit").textContent=money(net25);$("resNPV").textContent=money(npvValue);$("resIRR").textContent=irr===null?"Not available":(irr*100).toFixed(2)+"%";
+ $("financialNote").textContent=`Year 1 estimated generation: ${Math.round(annual.production).toLocaleString()} kWh | Self-consumed: ${Math.round(annual.selfEnergy).toLocaleString()} kWh | Exported: ${Math.round(annual.exportEnergy).toLocaleString()} kWh | Export credit used: ${exportRaw===""?"NOT VERIFIED — assumed 0 for preliminary estimate":money2(exportRate)+"/kWh"}. ${state.ready?"Source data returned by configured APIs.":"PRELIMINARY: one or more critical data items are not source-verified."}`;
+ renderProjection(rows);calculateQuotes();saveToStorage();if(!$ ("reportPreviewBox").classList.contains("hidden"))renderReportPreview();
+}
+function calculateQuotes(){
+ const m=model;if(!m.valid)return;const qs=[1,2,3,4].map(i=>{const name=($("q"+i+"Name").value.trim()||"Quote "+i).slice(0,60),qCpw=Math.max(.01,num("q"+i+"Cpw",0)),qWatt=Math.max(50,num("q"+i+"Watt",400)),qWarr=Math.max(0,num("q"+i+"Warr",0)),qPanels=Math.ceil(((m.usage/30)/(m.sun*(1-m.loss))*1000)/qWatt),qSize=qPanels*qWatt/1000,qCost=qSize*1000*qCpw;const annual=annualSolarValue(qSize,m.usage*12,m.retail,m.exportRate,m.sun,m.loss,m.selfPct);const qRows=buildCashflows(qCost,annual.value,m.rateInc,m.deg,m.maintenance,m.inverter);const qNet=qRows.reduce((s,r)=>s+r.savings-r.expenses,0)-qCost;return{idx:i,name,qCpw,qWatt,qWarr,qPanels,qSize,qCost,qNet};});
+ const min=Math.min(...qs.map(q=>q.qCost));qs.forEach(q=>{q.extra=q.qCost-min;q.verdict=q.extra===0?"LOWEST PRICE":q.extra>min*.25?"PRICE PREMIUM":"COMPARE SCOPE";$("q"+q.idx+"Panels").textContent=`${q.qPanels} / ${q.qSize.toFixed(2)} kW`;$("q"+q.idx+"Cost").textContent=money(q.qCost);$("q"+q.idx+"Extra").textContent=money(q.extra);$("q"+q.idx+"Profit").textContent=money(q.qNet);$("q"+q.idx+"Verdict").textContent=q.verdict;});model.quotes=qs;
+}
+function getChecklist(){return CHECKLIST_QUESTIONS.map((question,i)=>({num:i+1,question,status:$("chk_"+i)?.value||"Pending"}));}
+function toggleReportPreview(){const b=$("reportPreviewBox"),show=b.classList.contains("hidden");if(show){renderReportPreview();b.classList.remove("hidden");$("previewBtnLabel").textContent="Hide Report Preview";}else{b.classList.add("hidden");$("previewBtnLabel").textContent="Preview Full Report";}}
+function renderReportPreview(){const m=model;if(!m.valid){$("reportPreviewContent").textContent="Solar resource data is required before the financial report can be previewed.";return;}const verified=getChecklist().filter(x=>x.status==="Yes").length;$("reportPreviewContent").innerHTML=`
+ <div class="p-3 rounded-xl bg-slate-50 border"><strong>Page 1 — System sizing & installer quote comparison</strong><p>${safeText(m.location||"Location not supplied")} | ${m.country} | ${m.currency} | Report generated: ${safeText(m.reportDate)}</p><p>${m.panels} panels • ${m.sizeKw.toFixed(2)} kW • ${money(m.cost)} • Payback ${safeText(m.payback)} • NPV ${money(m.npv)} • IRR ${m.irr===null?"N/A":(m.irr*100).toFixed(2)+"%"}</p></div>
+ <div class="p-3 rounded-xl bg-slate-50 border"><strong>Page 2 — 25-year cash flow</strong><p>Gross savings ${money(m.gross)} • Expenses ${money(m.expenses)} • Net cash after initial cost ${money(m.net25)}. Includes annual maintenance and Year 12 inverter replacement.</p></div>
+ <div class="p-3 rounded-xl ${m.dataReady?"bg-emerald-50":"bg-amber-50"} border"><strong>${m.dataReady?"SOURCE-VERIFIED DATA":"PRELIMINARY — DATA NOT FULLY VERIFIED"}</strong><p>Solar source: ${safeText(m.solarSourceStatus)}. Export source: ${safeText(m.exportSourceStatus)}. Utility: ${safeText(m.utilityProvider||"Not supplied")}. Export programme: ${safeText(m.exportProgram||"Not supplied")}.</p><p>Solar data retrieved: ${safeText(m.solarRetrievedAt||"Not available")}. Export tariff effective date: ${safeText(m.exportEffectiveDate||"Not available")}.</p></div>
+ <div class="p-3 rounded-xl bg-slate-50 border"><strong>Page 3 onwards — Installer checklist & assumptions</strong><p>${verified}/10 checklist items verified. Data verification date: ${m.dataVerifiedDate?formatDate(m.dataVerifiedDate):"Not provided"}.</p></div>`;}
+function drawCashFlowChart(rows){const c=document.createElement("canvas");c.width=1000;c.height=300;const x=c.getContext("2d"),p=55,w=900,h=220,vals=rows.map(r=>r.cumulative),mn=Math.min(0,...vals),mx=Math.max(0,...vals),span=mx-mn||1,Y=v=>p+h-(v-mn)/span*h,X=i=>p+i/(rows.length-1)*w;x.fillStyle="#fff";x.fillRect(0,0,1000,300);x.strokeStyle="#cbd5e1";x.beginPath();x.moveTo(p,Y(0));x.lineTo(p+w,Y(0));x.stroke();x.strokeStyle="#0f766e";x.lineWidth=3;x.beginPath();rows.forEach((r,i)=>i?x.lineTo(X(i),Y(r.cumulative)):x.moveTo(X(i),Y(r.cumulative)));x.stroke();x.fillStyle="#334155";x.font="14px sans-serif";x.fillText("Cumulative net cash flow ("+currency()+")",p,24);[0,5,10,15,20,25].forEach(i=>{x.fillText("Y"+i,X(i)-10,285);});return c.toDataURL("image/png");}
+function pdfHeader(doc,title,pageW){doc.setFillColor(15,38,61);doc.rect(0,0,pageW,48,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text(title,34,27);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("VoltMaster Solar v7.1 | Generated "+formatDate(localDateISO()),34,40);}
+function downloadFullPDF(){
+ if(!window.jspdf?.jsPDF){alert("PDF library failed to load. Check your internet connection and try again.");return;}
+ recalculate();if(!model.valid){alert("Fetch location solar resource data or enable manual PSH override before generating the report.");return;}const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"portrait",unit:"pt",format:"a4"}),m=model,W=doc.internal.pageSize.getWidth(),margin=34;
+ pdfHeader(doc,(m.dataReady?"VOLTMASTER SOLAR — SYSTEM & FINANCIAL REPORT":"PRELIMINARY — DATA NOT FULLY VERIFIED"),W);
+ doc.setFont("helvetica","bold");doc.setTextColor(15,38,61);doc.setFontSize(10);doc.text("1. PROJECT INPUTS & SYSTEM SIZING",margin,68);
+ doc.autoTable({startY:76,margin:{left:margin,right:margin},theme:"grid",styles:{fontSize:8,cellPadding:4},headStyles:{fillColor:[15,118,110]},head:[["Parameter","Value","Parameter","Value"]],body:[
+ ["Country / location",m.country+" / "+(m.solarResolvedLocation||m.region+", "+m.location),"Report generated",formatDate(localDateISO())],
+ ["Utility / customer",(m.utilityProvider||"Not supplied")+" / "+m.customerType,"Export programme",m.exportProgram||"Not supplied"],
+ ["Monthly usage",m.usage+" kWh","Monthly bill",money(m.bill)],
+ ["Retail energy rate",money2(m.retail)+"/kWh (bill ÷ usage)","Export credit",m.exportRateMissing?"Not supplied — see 3 scenarios":money2(m.exportRate)+"/kWh"],
+ ["Peak sun hours",m.sun+" kWh/m²/day","Solar data status",m.solarSourceStatus],
+ ["Self-consumption",(m.selfPct*100).toFixed(0)+"%","Panel rating",m.watt+" W"],
+ ["Panel count / capacity",m.panels+" / "+m.sizeKw.toFixed(2)+" kW","Estimated roof area",m.roof.toFixed(1)+" m²"],
+ ["Estimated installed cost",money(m.cost),"Installed price",money2(m.cpw)+"/W"]
+ ]});
+ let y=doc.lastAutoTable.finalY+18;doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("2. FINANCIAL SUMMARY",margin,y);
+ doc.autoTable({startY:y+7,margin:{left:margin,right:margin},theme:"grid",styles:{fontSize:8,cellPadding:4},headStyles:{fillColor:[15,38,61]},head:[["Metric","Estimate","Metric","Estimate"]],body:[
+ ["Simple payback",m.payback,"25-year gross savings",money(m.gross)],
+ ["25-year expenses",money(m.expenses),"25-year net cash",money(m.net25)],
+ ["NPV @ "+(m.discount*100).toFixed(1)+"%",money(m.npv),"Project IRR",m.irr===null?"Not available":(m.irr*100).toFixed(2)+"%"],
+ ["Annual maintenance",money(m.maintenance),"Year 12 inverter",money(m.inverter)]
+ ]});
+ y=doc.lastAutoTable.finalY+15;doc.setFontSize(9);doc.text("Export tariff sensitivity scenarios (illustrative unless sourced)",margin,y);
+ doc.autoTable({startY:y+6,margin:{left:margin,right:margin},theme:"grid",styles:{fontSize:7.2,cellPadding:3},headStyles:{fillColor:[67,56,202]},head:[["Scenario","Export rate / kWh","Payback","25-year net cash","NPV","IRR"]],body:(m.scenarios||[]).map((sc,i)=>[["Conservative","Expected","Optimistic"][i],money2(sc.rate),sc.payback,money(sc.net25),money(sc.npv),sc.irr===null?"N/A":(sc.irr*100).toFixed(2)+"%"])});
+ y=doc.lastAutoTable.finalY+15;doc.setFontSize(10);doc.text("3. INSTALLER QUOTE COMPARISON",margin,y);
+ doc.autoTable({startY:y+7,margin:{left:margin,right:margin},theme:"grid",styles:{fontSize:7.5,cellPadding:3},headStyles:{fillColor:[15,38,61]},head:[["Metric",...m.quotes.map(q=>q.name)]],body:[
+ ["Cost / W",...m.quotes.map(q=>money2(q.qCpw))],["Panel W",...m.quotes.map(q=>q.qWatt+" W")],["Warranty",...m.quotes.map(q=>q.qWarr+" years")],
+ ["Panels / kW",...m.quotes.map(q=>q.qPanels+" / "+q.qSize.toFixed(2))],["Estimated cost",...m.quotes.map(q=>money(q.qCost))],
+ ["Extra vs lowest",...m.quotes.map(q=>money(q.extra))],["25-year net cash",...m.quotes.map(q=>money(q.qNet))],["Price indicator",...m.quotes.map(q=>q.verdict)]
+ ]});
+ // New page for projection; AutoTable manages any further overflow pages itself.
+ doc.addPage();pdfHeader(doc,"4. 25-YEAR CASH FLOW PROJECTION",W);
+ doc.addImage(drawCashFlowChart(m.rows),"PNG",margin,58,W-margin*2,145);
+ doc.autoTable({startY:212,margin:{left:margin,right:margin,bottom:32},theme:"striped",styles:{fontSize:7.2,cellPadding:3},headStyles:{fillColor:[15,38,61]},head:[["Year","Solar savings","Maintenance / replacement","Annual net","Cumulative net cash","Status"]],body:m.rows.map(r=>[r.year,money(r.savings),money(r.expenses),money(r.net),money(r.cumulative),r.status]),didParseCell:data=>{if(data.section==="body"&&data.row.index===25)data.cell.styles.fontStyle="bold";}});
+ doc.addPage();pdfHeader(doc,"5. INSTALLER CHECKLIST & ASSUMPTIONS",W);
+ doc.setFont("helvetica","bold");doc.setTextColor(15,38,61);doc.setFontSize(10);doc.text("Installer vetting checklist",margin,68);
+ const checks=getChecklist();doc.autoTable({startY:76,margin:{left:margin,right:margin},theme:"grid",styles:{fontSize:7.7,cellPadding:4},headStyles:{fillColor:[15,118,110]},head:[["#","Question","Status"]],body:checks.map(c=>[c.num,c.question,c.status])});
+ let cy=doc.lastAutoTable.finalY+18;if(cy>doc.internal.pageSize.getHeight()-110){doc.addPage();pdfHeader(doc,"5. INSTALLER CHECKLIST & ASSUMPTIONS (CONT.)",W);cy=66;}
+ doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("Assumptions, data provenance & limitations",margin,cy);
+ doc.setFont("helvetica","normal");doc.setFontSize(8);const notes=[
+ "Planning estimate only. Not a final electrical/structural design, utility approval, guaranteed savings or investment advice.",
+ "Solar resource is a historical modelled estimate, not a real-time measurement. Open-Meteo data attribution: https://open-meteo.com/en/terms.",
+ "Annual benefit = self-consumed energy × retail rate + exported energy × export credit. Export credit is calculated separately; eligibility and settlement depend on the local utility contract.",
+ "Self-consumption, system losses, annual degradation, price escalation, maintenance and inverter replacement are user assumptions.",
+ "REPORT STATUS: "+(m.dataReady?"SOURCE-VERIFIED API DATA PRESENT":"PRELIMINARY / NOT FULLY VERIFIED. Do not treat this as a final verified financial proposal."),
+ "Solar resource: Open-Meteo Historical Weather API, 2016–2025 historical average where automatically retrieved. Resolved location: "+(m.solarResolvedLocation||"Manual PSH override"),
+ "Solar data URL: "+(m.solarSourceUrl||"Not available")+" | Retrieved: "+(m.solarRetrievedAt||"Not available"),
+ "Export tariff status: "+m.exportSourceStatus+" | Utility: "+(m.utilityProvider||"Not supplied")+" | Programme: "+(m.exportProgram||"Not supplied"),
+ "Export tariff source: "+(m.exportSourceUrl||"Not supplied")+" | Effective date: "+(m.exportEffectiveDate||"Not supplied"),
+ "Data verification date: "+(m.dataVerifiedDate?formatDate(m.dataVerifiedDate):"Not provided"),
+ "Data source / note: "+(m.dataSourceNote||"Not provided"),
+ "Report generation date: "+formatDate(localDateISO())+" (device-local date)."
+ ];const lines=doc.splitTextToSize(notes.join("\n\n"),W-margin*2);doc.text(lines,margin,cy+14);
+ const safeCountry=(m.country||"solar").toLowerCase();doc.save("VoltMaster_Solar_v7.1_"+safeCountry+"_Report.pdf");
+}
+async function unlockTool(){
+ const pass=$("passInput").value||"",err=$("passError"),btn=$("unlockBtn");err.classList.add("hidden");btn.disabled=true;btn.textContent="CHECKING…";
+ try{
+  if(AUTH_API_URL){
+   const r=await fetch(AUTH_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tool:TOOL_ID,password:pass})});
+   if(!r.ok)throw new Error("Authentication service rejected request");
+   const d=await r.json();if(!d.ok)throw new Error("Invalid password");authToken=d.token||null;
+  }else{
+   // Compatibility fallback only. This password is visible to anyone inspecting this public file.
+   if(pass!==LEGACY_SOLAR_PASSWORD)throw new Error("Invalid password");
+  }
+  sessionStorage.setItem("voltmaster_solar_unlocked","yes");$("lockScreen").style.display="none";
+ }catch(e){err.textContent=AUTH_API_URL?"Access denied. Check password or authentication service.":"Wrong password. Try again.";err.classList.remove("hidden");}
+ finally{btn.disabled=false;btn.textContent="UNLOCK TOOL →";}
+}
+["scenarioConservative","scenarioExpected","scenarioOptimistic"].forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.userEdited="yes";}));
+$("unlockBtn").addEventListener("click",unlockTool);$("passInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlockTool();});
+$("authModeNote").textContent=AUTH_API_URL?"Server-side authentication configured.":"Legacy local password mode: basic gate only; source code can be inspected.";
+if(sessionStorage.getItem("voltmaster_solar_unlocked")==="yes")$("lockScreen").style.display="none";
+refreshReportDate();
+const saved=loadFromStorage();if(saved){["scenarioConservative","scenarioExpected","scenarioOptimistic"].forEach(id=>{if(saved[id]!==undefined&&saved[id]!=="")$(id).dataset.userEdited="yes";});}initChecklist(saved);$("otherCountryWrap").classList.toggle("hidden",$("country").value!=="OTHER");$("sunHours").readOnly=!$("sunManualMode").checked;$("exportRate").readOnly=!$("exportManualMode").checked;if(!saved){resetDefaults();}else{syncCurrencyLabels();if($("solarSourceStatus").value==="open-meteo-archive")$("solarApiStatus").textContent="Saved location-based solar data: "+($("solarResolvedLocation").value||"resolved location")+" | Retrieved "+($("solarRetrievedAt").value||"date unavailable");if($("exportSourceStatus").value==="manual")$("exportApiStatus").textContent="Saved manual export rate — user supplied, not source-verified.";else if($("exportSourceStatus").value==="verified-api")$("exportApiStatus").textContent="Saved verified API export tariff. Effective date: "+$("exportEffectiveDate").value;else $("exportApiStatus").textContent="No verified international export tariff source connected.";recalculate();}
+</script>
+</body>
+</html>
